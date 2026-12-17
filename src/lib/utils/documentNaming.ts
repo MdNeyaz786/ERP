@@ -19,8 +19,6 @@ export function formatDocumentFileName(
       .replace(/\.(png|jpe?g|pdf)$/i, '')
       .replace(/^Floor\s*Book\s*-\s*/i, '')
       .replace(/^FloorBook-?/i, '')
-      .replace(/^Goals\s*Floors\s*-\s*/i, '')
-      .replace(/^GoalsFloors-?/i, '')
       .replace(/^(Estimate|Quotation)[_-\s]*/i, '')
       .trim();
 
@@ -35,8 +33,6 @@ export function formatDocumentFileName(
       .replace(/\.(png|jpe?g|pdf)$/i, '')
       .replace(/^Floor\s*Book\s*-\s*/i, '')
       .replace(/^FloorBook-?/i, '')
-      .replace(/^Goals\s*Floors\s*-\s*/i, '')
-      .replace(/^GoalsFloors-?/i, '')
       .replace(/^(Delivery[_\s-]*)?Challan[_\s-]*/i, '')
       .trim();
 
@@ -50,8 +46,6 @@ export function formatDocumentFileName(
       .replace(/\.(png|jpe?g|pdf)$/i, '')
       .replace(/^Floor\s*Book\s*-\s*/i, '')
       .replace(/^FloorBook-?/i, '')
-      .replace(/^Goals\s*Floors\s*-\s*/i, '')
-      .replace(/^GoalsFloors-?/i, '')
       .replace(/^(Tax[_\s-]*)?Invoice[_\s-]*/i, '')
       .trim();
 

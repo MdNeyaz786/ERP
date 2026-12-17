@@ -1,5 +1,5 @@
 -- ==========================================
--- GOALS ERP: SCHEMA V2 (FLAT ARCHITECTURE)
+-- FLOOR BOOK ERP: SCHEMA V2 (FLAT ARCHITECTURE)
 -- ==========================================
 
 -- 1. THE PARTIES TABLE (Replaces 'Dealers')
@@ -75,18 +75,18 @@ CREATE TABLE stock_ledger (
 -- 5. COMPANY SETTINGS
 CREATE TABLE company_settings (
     id INT PRIMARY KEY DEFAULT 1,
-    company_name TEXT DEFAULT 'GOALS ENTERPRISES',
+    company_name TEXT DEFAULT 'YOUR COMPANY',
     address TEXT DEFAULT 'SHOP NO 07 SIKANDERPUR GURUGRAM HARYANA PIN CODE-122002',
-    phone TEXT DEFAULT '8851307560',
-    email TEXT DEFAULT 'goalsenterprisess@gmail.com',
-    gstin TEXT DEFAULT '06CLEPK4084K1ZV',
+    phone TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    gstin TEXT DEFAULT '',
     state TEXT DEFAULT '06-Haryana',
     logo_url TEXT,
     last_archived_date DATE,
     bank_name TEXT DEFAULT 'KOTAK MAHINDRA BANK LIMITED',
     account_no TEXT DEFAULT '2345233341',
     ifsc_code TEXT DEFAULT 'KKBK0004282',
-    account_holder TEXT DEFAULT 'Goals Enterprises',
+    account_holder TEXT DEFAULT 'Your Company',
     terms_conditions TEXT DEFAULT '1. Goods once sold will not be taken back.\n2. Subject to Gurugram Jurisdiction.',
     upi_id TEXT DEFAULT '',
     eway_username TEXT DEFAULT '',

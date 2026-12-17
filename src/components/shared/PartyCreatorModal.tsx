@@ -361,7 +361,7 @@ export default function PartyCreatorModal({
                       type="text"
                       value={gstin}
                       onChange={handleGstinChange}
-                      placeholder="e.g. 06CLEPK4084K1ZV (Optional)"
+                      placeholder="e.g.  (Optional)"
                       maxLength={15}
                       className={`w-full px-3.5 sm:px-4 py-2 sm:py-2.5 bg-gray-50 dark:bg-gray-800/80 border rounded-xl font-mono text-xs sm:text-sm font-semibold tracking-wider transition-all uppercase placeholder:normal-case placeholder:font-sans placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:ring-2 ${
                         isVerified

@@ -245,7 +245,7 @@ function CreditNoteDocument({ receipt, party, company, invoice, logoBase64 }: Cr
   const amount = Number(receipt.amount) || 0;
 
   return (
-    <Document title={`Credit_Note_${receipt.receipt_no}`} author={company.company_name || 'Goals Enterprises'}>
+    <Document title={`Credit_Note_${receipt.receipt_no}`} author={company.company_name || 'Your Company'}>
       <Page size="A4" style={S.page}>
         <Text style={S.docTitle}>Credit Note / Return Voucher</Text>
 
@@ -258,7 +258,7 @@ function CreditNoteDocument({ receipt, party, company, invoice, logoBase64 }: Cr
                 <Image src={logoBase64} style={S.logoImage} />
               ) : null}
               <View style={S.companyTextCol}>
-                <Text style={S.companyName}>{company.company_name || 'GOALS ENTERPRISES'}</Text>
+                <Text style={S.companyName}>{company.company_name || 'YOUR COMPANY'}</Text>
                 <Text style={S.companyText}>{company.address || 'SHOP NO 07 SIKANDERPUR GURUGRAM\nHARYANA PIN CODE -122002'}</Text>
                 <Text style={S.companyText}>Phone: {company.phone || '-'}</Text>
                 <Text style={S.companyText}>GSTIN: {company.gstin || '-'}</Text>
@@ -355,7 +355,7 @@ function CreditNoteDocument({ receipt, party, company, invoice, logoBase64 }: Cr
             </View>
             <View style={S.signCol}>
               <Text style={{ fontSize: 7.5, fontWeight: 'bold', color: '#000000' }}>
-                For {company.company_name || 'GOALS ENTERPRISES'}
+                For {company.company_name || 'YOUR COMPANY'}
               </Text>
               <Text style={{ fontSize: 7.5, fontWeight: 'bold', color: '#000000' }}>Authorized Signatory</Text>
             </View>
@@ -447,11 +447,11 @@ export async function GET(
       .maybeSingle();
 
     const company = companyRow || {
-      company_name: 'GOALS ENTERPRISES',
+      company_name: 'YOUR COMPANY',
       address: 'SHOP NO 07 SIKANDERPUR GURUGRAM\nHARYANA PIN CODE -122002',
-      phone: '8851307560',
-      email: 'goalsenterprisess@gmail.com',
-      gstin: '06CLEPK4084K1ZV',
+      phone: '',
+      email: '',
+      gstin: '',
       state: '06-Haryana',
     };
 

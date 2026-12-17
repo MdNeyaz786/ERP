@@ -403,7 +403,7 @@ export default function AIAssistantWidget() {
   // Persist speaker option in localStorage
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('goals_ai_voice_enabled');
+      const saved = localStorage.getItem('floorbook_ai_voice_enabled');
       if (saved !== null) {
         setIsVoiceEnabled(saved === 'true');
       }
@@ -413,7 +413,7 @@ export default function AIAssistantWidget() {
   // 1. Cross-Session / Page Reload Persistence (up to 50 messages)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('goals_erp_ai_chat_history');
+      const saved = localStorage.getItem('floorbook_ai_chat_history');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -430,7 +430,7 @@ export default function AIAssistantWidget() {
           const synced = data.messages.slice(-MAX_PERSISTED_MESSAGES);
           setMessages(synced);
           try {
-            localStorage.setItem('goals_erp_ai_chat_history', JSON.stringify(synced));
+            localStorage.setItem('floorbook_ai_chat_history', JSON.stringify(synced));
           } catch {}
         }
       })
@@ -447,7 +447,7 @@ export default function AIAssistantWidget() {
     if (messages.length > 0) {
       try {
         localStorage.setItem(
-          'goals_erp_ai_chat_history',
+          'floorbook_ai_chat_history',
           JSON.stringify(messages.slice(-MAX_PERSISTED_MESSAGES))
         );
       } catch {}
@@ -458,7 +458,7 @@ export default function AIAssistantWidget() {
     setIsVoiceEnabled((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('goals_ai_voice_enabled', String(next));
+        localStorage.setItem('floorbook_ai_voice_enabled', String(next));
       } catch {}
       if (!next && typeof window !== 'undefined') {
         stopSpeaking();
@@ -504,13 +504,13 @@ export default function AIAssistantWidget() {
   // Load and validate pending workflow from localStorage (1-hour TTL)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('goals_ai_pending_workflow');
+      const saved = localStorage.getItem('floorbook_ai_pending_workflow');
       if (saved) {
         const parsed: PendingWorkflow = JSON.parse(saved);
         if (parsed.expiresAt && Date.now() < parsed.expiresAt) {
           setPendingWorkflow(parsed);
         } else {
-          localStorage.removeItem('goals_ai_pending_workflow');
+          localStorage.removeItem('floorbook_ai_pending_workflow');
         }
       }
     } catch (e) {
@@ -526,14 +526,14 @@ export default function AIAssistantWidget() {
     };
     setPendingWorkflow(fullWf);
     try {
-      localStorage.setItem('goals_ai_pending_workflow', JSON.stringify(fullWf));
+      localStorage.setItem('floorbook_ai_pending_workflow', JSON.stringify(fullWf));
     } catch (e) {}
   };
 
   const clearPendingWorkflow = () => {
     setPendingWorkflow(null);
     try {
-      localStorage.removeItem('goals_ai_pending_workflow');
+      localStorage.removeItem('floorbook_ai_pending_workflow');
     } catch (e) {}
   };
 
@@ -1651,7 +1651,7 @@ export default function AIAssistantWidget() {
                   type="button"
                   onClick={() => {
                     try {
-                      localStorage.removeItem('goals_erp_ai_chat_history');
+                      localStorage.removeItem('floorbook_ai_chat_history');
                       fetch('/api/ai/chat-history', { method: 'DELETE' }).catch(() => {});
                     } catch {}
                     setMessages([

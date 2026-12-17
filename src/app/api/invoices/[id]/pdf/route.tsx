@@ -532,7 +532,7 @@ function TaxInvoicePdfDocument({
   const hsnList = Array.from(hsnMap.values());
 
   return (
-    <Document title={`Tax_Invoice_${invoice.invoice_no}`} author="Goals Enterprises">
+    <Document title={`Tax_Invoice_${invoice.invoice_no}`} author="Your Company">
       <Page size="A4" style={S.page}>
         <Text style={S.docTitle}>Tax Invoice</Text>
 
@@ -549,11 +549,11 @@ function TaxInvoicePdfDocument({
                 </View>
               )}
               <View style={S.companyTextCol}>
-                <Text style={S.companyName}>{company.company_name || 'GOALS ENTERPRISES'}</Text>
+                <Text style={S.companyName}>{company.company_name || 'YOUR COMPANY'}</Text>
                 <Text style={S.companyText}>{company.address || 'SHOP NO 07 SIKANDERPUR GURUGRAM\nHARYANA PIN CODE -122002'}</Text>
-                <Text style={S.companyText}>Phone no.: {company.phone || '8851307560'}</Text>
-                <Text style={S.companyText}>Email: {company.email || 'goalsenterprisess@gmail.com'}</Text>
-                <Text style={S.companyText}>GSTIN: {company.gstin || '06CLEPK4084K1ZV'}</Text>
+                <Text style={S.companyText}>Phone no.: {company.phone || ''}</Text>
+                <Text style={S.companyText}>Email: {company.email || ''}</Text>
+                <Text style={S.companyText}>GSTIN: {company.gstin || ''}</Text>
                 <Text style={S.companyText}>State: {company.state || '06-Haryana'}</Text>
               </View>
             </View>
@@ -936,7 +936,7 @@ function TaxInvoicePdfDocument({
 
             {/* Signatory */}
             <View style={S.signCol}>
-              <Text style={S.signFor}>For: {company.company_name || 'GOALS ENTERPRISES'}</Text>
+              <Text style={S.signFor}>For: {company.company_name || 'YOUR COMPANY'}</Text>
               <Text style={S.signAuth}>Authorized Signatory</Text>
             </View>
           </View>
@@ -1180,11 +1180,11 @@ export async function GET(
     }
 
     const companyData = companySettings || {
-      company_name: 'GOALS ENTERPRISES',
+      company_name: 'YOUR COMPANY',
       address: 'SHOP NO 07 SIKANDERPUR GURUGRAM\nHARYANA PIN CODE -122002',
-      phone: '8851307560',
-      email: 'goalsenterprisess@gmail.com',
-      gstin: '06CLEPK4084K1ZV',
+      phone: '',
+      email: '',
+      gstin: '',
       state: '06-Haryana',
       logo_url: '/logo.png',
       bank_name: '',
