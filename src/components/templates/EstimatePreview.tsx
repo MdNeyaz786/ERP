@@ -102,12 +102,12 @@ export default function EstimatePreview({
   };
 
   const company = {
-    company_name: data.company?.company_name || 'FLOOR BOOK',
+    company_name: data.company?.company_name || '',
     address: data.company?.address || '',
     phone: data.company?.phone || '',
     email: data.company?.email || '',
     gstin: data.company?.gstin || '',
-    state: data.company?.state || '06-Haryana',
+    state: data.company?.state || '',
     logo_url: data.company?.logo_url || null,
     bank_name: data.company?.bank_name || '',
     account_no: data.company?.account_no || '',
@@ -402,7 +402,7 @@ export default function EstimatePreview({
           {/* Column 3: Signatory (28%) */}
           <div className="w-[28%] p-2 pb-2.5 flex flex-col justify-between items-center text-center min-h-[75px]">
             <span className="font-bold text-[8px] text-black">
-              For: {vis.showCompanyName ? company.company_name : 'Floor Book'}
+              For: {vis.showCompanyName ? company.company_name : ''}
             </span>
             <div>
               <span className="text-[8px] text-black font-bold block">Authorized Signatory</span>

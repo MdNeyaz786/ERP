@@ -13,6 +13,7 @@ import {
   getDealers, searchShades, submitOutwardChallan, createParty
 } from '@/app/actions/outward';
 import { getCompanySettings, getActiveCompanies } from '@/app/actions/settings';
+import { getUserRole } from '@/app/actions/auth';
 import type { ChallanLineItem, BusinessParty, CompanySettings } from '@/types/erp';
 import { motion, AnimatePresence } from 'framer-motion';
 import jsPDF from 'jspdf';
@@ -22,6 +23,7 @@ import InvoicePreview from '@/components/templates/InvoicePreview';
 import PartyCreatorModal from '@/components/shared/PartyCreatorModal';
 import EwayBillModal from '@/components/shared/EwayBillModal';
 import CompanyDisplaySettingsModal, { CompanyVisibilityTrigger } from '@/components/shared/CompanyDisplaySettingsModal';
+import CompanyRequiredModal from '@/components/shared/CompanyRequiredModal';
 import DocumentDownloadMenu from '@/components/shared/DocumentDownloadMenu';
 import DocumentShareMenu from '@/components/shared/DocumentShareMenu';
 import {
@@ -209,13 +211,21 @@ function V2OutwardContent() {
   const [selectedCompany, setSelectedCompany] = useState<CompanySettings | null>(null);
   const [challanVisibility, setChallanVisibility] = useState<CompanyVisibilityConfig>(DEFAULT_COMPANY_VISIBILITY);
   const [isChallanVisibilityModalOpen, setIsChallanVisibilityModalOpen] = useState(false);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [companiesLoaded, setCompaniesLoaded] = useState(false);
+  const [isCompanyMissingModalOpen, setIsCompanyMissingModalOpen] = useState(false);
 
   useEffect(() => {
     setChallanVisibility(loadCompanyVisibility('challan'));
+    getUserRole().then(setUserRole).catch(() => setUserRole(null));
     
     getActiveCompanies().then((comps) => {
       setCompanies(comps);
+      setCompaniesLoaded(true);
       const activeComps = comps.filter((c) => c.is_active !== false);
+      if (activeComps.length === 0) {
+        setIsCompanyMissingModalOpen(true);
+      }
       const savedCompId = localStorage.getItem('last_selected_company_id_challan');
       if (savedCompId) {
         const found = activeComps.find((c) => c.id.toString() === savedCompId);
@@ -230,12 +240,11 @@ function V2OutwardContent() {
         setSelectedCompany(activeComps[0]);
         setCompanySettings(activeComps[0]);
         if (activeComps[0].terms_conditions) setNotes(activeComps[0].terms_conditions);
-      } else if (comps.length > 0) {
-        setSelectedCompany(comps[0]);
-        setCompanySettings(comps[0]);
-        if (comps[0].terms_conditions) setNotes(comps[0].terms_conditions);
       }
-    }).catch(console.error);
+    }).catch((err) => {
+      console.error(err);
+      setCompaniesLoaded(true);
+    });
   }, []);
 
   const shadeSearchRef = useRef<HTMLInputElement>(null);
@@ -336,6 +345,7 @@ function V2OutwardContent() {
       quantity: 0,
       unit: typeItem.unit || 'pcs',
       available_pcs: typeItem.total_pcs,
+      pcs_per_box: typeItem.pcs_per_box || 1,
       price_per_unit: Number(typeItem.default_price) || 0,
       gst_rate: Number(typeItem.default_gst) || 18,
       hsn_sac: typeItem.hsn_code || '',
@@ -473,9 +483,10 @@ function numberToWords(num: number): string {
       
       doc.setFontSize(8);
       doc.setFont('helvetica', 'bold');
-      const addrParts = companySettings.address.split('GURUGRAM');
-      doc.text(`${addrParts[0].trim()} GURUGRAM`, textX, textY + 4);
-      if (addrParts[1]) doc.text(addrParts[1].trim(), textX, textY + 8);
+      const addrLines = doc.splitTextToSize(companySettings.address || '', halfW - (hasLogo ? 36 : 8));
+      addrLines.slice(0, 2).forEach((line: string, idx: number) => {
+        doc.text(line, textX, textY + 4 + idx * 4);
+      });
       
       doc.setFont('helvetica', 'normal');
       doc.text(`Phone no.: ${companySettings.phone}`, textX, textY + 12);
@@ -792,6 +803,11 @@ function numberToWords(num: number): string {
     distance_km?: number;
     eway_bill_number?: string;
   }) => {
+    const activeComps = companies.filter((c) => c.is_active !== false);
+    if (companiesLoaded && activeComps.length === 0) {
+      setIsCompanyMissingModalOpen(true);
+      return;
+    }
     if (!selectedDealer) { setGlobalError('Please select a Party.'); return; }
     if (!shipToName.trim() || !shipToMobile.trim() || !shipToAddress.trim()) { setGlobalError('Ship To details are mandatory.'); return; }
     if (lineItems.length === 0) { setGlobalError('Cart is empty.'); return; }
@@ -853,7 +869,7 @@ function numberToWords(num: number): string {
           dispatchMode: 'CHALLAN_ONLY',
           is_invoice_required: false,
           is_inter_state: isInterState,
-          company_id: selectedCompany?.id || companies.find(c => c.is_active !== false)?.id || 2,
+          company_id: selectedCompany?.id || companies.find(c => c.is_active !== false)?.id,
           company_visibility: challanVisibility,
           tax_details: {
             total_taxable_value: totalTaxableValue,
@@ -1501,7 +1517,9 @@ function numberToWords(num: number): string {
                       {shadeResults.map((shade, idx) => (
                         <div key={idx} className="p-3 hover:bg-blue-50 dark:hover:bg-gray-800/80 transition-colors">
                           <div className="flex justify-between items-center mb-2">
-                            <p className="text-sm font-black text-gray-900 dark:text-white">{shade.shade_code}</p>
+                            <p className="text-sm font-black text-gray-900 dark:text-white">
+                              {shade.shade_code === 'COMMON' ? 'Group Accessories' : shade.shade_code}
+                            </p>
                             <span className="text-[10px] font-bold px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 rounded-full">{shade.group_name}</span>
                           </div>
                           <div className="space-y-1.5">
@@ -1515,7 +1533,10 @@ function numberToWords(num: number): string {
                                   <span className="text-xs font-bold text-gray-700 dark:text-gray-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
                                     + {typeObj.item_category === 'Accessory' && typeObj.accessory_name ? typeObj.accessory_name : typeObj.item_category}
                                   </span>
-                                  <span className="text-[10px] text-gray-400">₹{typeObj.default_price} • {typeObj.default_gst}% GST</span>
+                                  <span className="text-[10px] text-gray-400">
+                                    ₹{typeObj.default_price} • {typeObj.default_gst}% GST
+                                    {typeObj.pcs_per_box > 1 ? ` • 1 Box = ${typeObj.pcs_per_box} pcs` : ''}
+                                  </span>
                                 </div>
                                 <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-1 rounded-md">
                                   {typeObj.total_pcs} IN STOCK
@@ -1805,7 +1826,9 @@ function numberToWords(num: number): string {
                                 bottomShadeResults.map((shade, sidx) => (
                                   <div key={sidx} className="p-2.5">
                                     <div className="flex justify-between items-center mb-1.5">
-                                      <p className="text-xs font-black text-gray-900 dark:text-white">{shade.shade_code}</p>
+                                      <p className="text-xs font-black text-gray-900 dark:text-white">
+                                        {shade.shade_code === 'COMMON' ? 'Group Accessories' : shade.shade_code}
+                                      </p>
                                       <span className="text-[10px] font-bold px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 rounded-full">
                                         {shade.group_name}
                                       </span>
@@ -1824,6 +1847,7 @@ function numberToWords(num: number): string {
                                             </span>
                                             <span className="text-[10px] text-gray-400 block">
                                               ₹{typeObj.default_price} • {typeObj.default_gst}% GST
+                                              {typeObj.pcs_per_box > 1 ? ` • 1 Box = ${typeObj.pcs_per_box} pcs` : ''}
                                             </span>
                                           </div>
                                           <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-1 rounded-md shrink-0">
@@ -2050,6 +2074,13 @@ function numberToWords(num: number): string {
           localStorage.setItem('last_selected_company_id_challan', c.id.toString());
           if (c.terms_conditions) setNotes(c.terms_conditions);
         }}
+      />
+
+      <CompanyRequiredModal
+        isOpen={isCompanyMissingModalOpen}
+        onClose={() => setIsCompanyMissingModalOpen(false)}
+        userRole={userRole}
+        contextLabel="a Delivery Challan"
       />
     </div>
   );

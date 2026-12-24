@@ -57,6 +57,23 @@ export interface EstimateRecord {
   business_parties?: EstimateParty | null;
 }
 
+async function resolveActiveCompanyId(
+  db: ReturnType<typeof getFinanceClient>,
+  requestedCompanyId?: number
+): Promise<number> {
+  const { data: activeCompanies, error: compErr } = await db
+    .from('company_settings')
+    .select('id, is_active')
+    .order('id', { ascending: true });
+
+  const validCompanies = (activeCompanies || []).filter((c: any) => c.is_active !== false);
+  if (compErr || validCompanies.length === 0) {
+    throw new Error('Company profile is not configured. Please create an active company in Company Settings first.');
+  }
+
+  return validCompanies.find((c: any) => c.id === requestedCompanyId)?.id || validCompanies[0].id;
+}
+
 // ─────────────────────────────────────────────────────────────
 // Server Action: Create a New Estimate (Kaccha Bill / Quotation)
 // Isolated: Does NOT affect godown_stock or tax_invoices ledger.
@@ -76,6 +93,8 @@ export async function createEstimate(payload: CreateEstimatePayload): Promise<{
     throw new Error('Estimate must have at least one item.');
   }
 
+  const resolvedCompanyId = await resolveActiveCompanyId(db, payload.company_id);
+
   // Generate Unique Estimate Number: EST-YYMM-XXXX
   const now = new Date();
   const year = now.getFullYear().toString().slice(-2);
@@ -92,7 +111,7 @@ export async function createEstimate(payload: CreateEstimatePayload): Promise<{
     grand_total: payload.grand_total || 0,
     status: payload.status || 'DRAFT',
     notes: payload.notes?.trim() || null,
-    company_id: payload.company_id || 1,
+    company_id: resolvedCompanyId,
     company_visibility: payload.company_visibility || null,
   };
 
@@ -266,6 +285,8 @@ export async function updateEstimate(payload: UpdateEstimatePayload): Promise<{
     throw new Error('Estimate must have at least one item.');
   }
 
+  const resolvedCompanyId = await resolveActiveCompanyId(db, payload.company_id);
+
   const estPayload: any = {
     party_id: payload.party_id,
     items: payload.items,
@@ -273,7 +294,7 @@ export async function updateEstimate(payload: UpdateEstimatePayload): Promise<{
     total_tax_amount: payload.total_tax_amount || 0,
     grand_total: payload.grand_total || 0,
     notes: payload.notes?.trim() || null,
-    company_id: payload.company_id || 1,
+    company_id: resolvedCompanyId,
     company_visibility: payload.company_visibility || null,
     updated_at: new Date().toISOString(),
   };
@@ -485,6 +506,13 @@ export async function convertEstimateToChallan(
     return { success: false, error: 'Complete Ship-To details (Name, Mobile, Address) are mandatory.' };
   }
 
+  let resolvedCompanyId: number;
+  try {
+    resolvedCompanyId = await resolveActiveCompanyId(db, payload.company_id);
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Company profile is not configured.' };
+  }
+
   // ── Step 1: Pre-flight stock availability check ─────────────
   for (const item of payload.items) {
     let query = db
@@ -527,7 +555,7 @@ export async function convertEstimateToChallan(
     ship_to_mobile: payload.ship_to_mobile.trim(),
     ship_to_address: payload.ship_to_address.trim(),
     notes: payload.notes?.trim() || null,
-    company_id: payload.company_id || 1,
+    company_id: resolvedCompanyId,
     company_visibility: payload.company_visibility || null,
   };
 

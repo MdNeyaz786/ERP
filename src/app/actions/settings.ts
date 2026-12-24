@@ -30,27 +30,6 @@ export interface UpdateCompanySettingsPayload {
   is_active?: boolean;
 }
 
-const DEFAULT_COMPANY_FALLBACK: CompanySettings = {
-  id: 1,
-  company_name: 'FLOOR BOOK',
-  address: '',
-  phone: '',
-  email: '',
-  gstin: '',
-  state: '06-Haryana',
-  logo_url: null,
-  bank_name: '',
-  account_no: '',
-  ifsc_code: '',
-  account_holder: '',
-  terms_conditions: '1. Goods once sold will not be taken back.\n2. Cartage as per actuals extra.',
-  upi_id: '',
-  is_active: true,
-};
-
-/**
- * Server Action: Fetch All Company Profiles
- */
 export async function getAllCompanies(): Promise<CompanySettings[]> {
   try {
     const db = getFinanceClient();
@@ -61,13 +40,11 @@ export async function getAllCompanies(): Promise<CompanySettings[]> {
 
     if (error) {
       console.error('Error fetching all companies:', error);
-      return [DEFAULT_COMPANY_FALLBACK];
+      return [];
     }
 
     if (!data || data.length === 0) {
-      // Auto seed default row
-      await db.from('company_settings').upsert(DEFAULT_COMPANY_FALLBACK);
-      return [DEFAULT_COMPANY_FALLBACK];
+      return [];
     }
 
     return data.map((c) => ({
@@ -76,7 +53,7 @@ export async function getAllCompanies(): Promise<CompanySettings[]> {
     })) as CompanySettings[];
   } catch (err) {
     console.error('Unexpected error in getAllCompanies:', err);
-    return [DEFAULT_COMPANY_FALLBACK];
+    return [];
   }
 }
 
@@ -86,11 +63,10 @@ export async function getAllCompanies(): Promise<CompanySettings[]> {
 export async function getActiveCompanies(): Promise<CompanySettings[]> {
   try {
     const all = await getAllCompanies();
-    const active = all.filter((c) => c.is_active !== false);
-    return active.length > 0 ? active : all;
+    return all.filter((c) => c.is_active !== false);
   } catch (err) {
     console.error('Unexpected error in getActiveCompanies:', err);
-    return [DEFAULT_COMPANY_FALLBACK];
+    return [];
   }
 }
 
@@ -111,9 +87,6 @@ export async function getCompanySettings(id?: number): Promise<CompanySettings |
     const { data, error } = await query.maybeSingle();
 
     if (error || !data) {
-      if (!id || id === 1) {
-        return DEFAULT_COMPANY_FALLBACK;
-      }
       return null;
     }
 
@@ -123,7 +96,7 @@ export async function getCompanySettings(id?: number): Promise<CompanySettings |
     } as CompanySettings;
   } catch (err) {
     console.error('Unexpected error in getCompanySettings:', err);
-    return DEFAULT_COMPANY_FALLBACK;
+    return null;
   }
 }
 
@@ -279,15 +252,6 @@ export async function toggleCompanyActive(id: number, isActive: boolean) {
 export async function deleteCompany(id: number) {
   try {
     const db = getFinanceClient();
-
-    // Check count first
-    const { count, error: countErr } = await db
-      .from('company_settings')
-      .select('*', { count: 'exact', head: true });
-
-    if (count && count <= 1) {
-      return { success: false, error: 'Cannot delete the only company profile. At least one company must exist.' };
-    }
 
     const { error } = await db
       .from('company_settings')

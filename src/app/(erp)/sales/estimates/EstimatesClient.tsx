@@ -12,12 +12,14 @@ import {
 } from 'lucide-react';
 import { getDealers, getFullCatalog } from '@/app/actions/outward';
 import { getCompanySettings, getActiveCompanies } from '@/app/actions/settings';
+import { getUserRole } from '@/app/actions/auth';
 import { createEstimate, updateEstimate, getEstimateById, type EstimateItem } from '@/app/actions/estimates';
 import type { BusinessParty, CompanySettings } from '@/types/erp';
 import { motion, AnimatePresence } from 'framer-motion';
 import PartyCreatorModal from '@/components/shared/PartyCreatorModal';
 import EstimatePreview from '@/components/templates/EstimatePreview';
 import CompanyDisplaySettingsModal, { CompanyVisibilityTrigger } from '@/components/shared/CompanyDisplaySettingsModal';
+import CompanyRequiredModal from '@/components/shared/CompanyRequiredModal';
 import DocumentDownloadMenu from '@/components/shared/DocumentDownloadMenu';
 import DocumentShareMenu from '@/components/shared/DocumentShareMenu';
 import ConvertToChallanModal from '@/components/shared/ConvertToChallanModal';
@@ -219,6 +221,9 @@ function EstimatesPageContent() {
   // ── Convert to Challan Modal State ──────────────────────────
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
   const [convertedChallanInfo, setConvertedChallanInfo] = useState<{ id: string; number: number } | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [companiesLoaded, setCompaniesLoaded] = useState(false);
+  const [isCompanyMissingModalOpen, setIsCompanyMissingModalOpen] = useState(false);
 
   const shadeSearchInputRef = useRef<HTMLInputElement>(null);
   const dealerDropRef = useRef<HTMLDivElement>(null);
@@ -227,10 +232,15 @@ function EstimatesPageContent() {
   // 1. Fetch Company Settings & Default Terms on mount (automatic in background)
   useEffect(() => {
     setCompanyVisibility(loadCompanyVisibility('estimate'));
+    getUserRole().then(setUserRole).catch(() => setUserRole(null));
     
     getActiveCompanies().then((comps) => {
       setCompanies(comps);
+      setCompaniesLoaded(true);
       const activeComps = comps.filter((c) => c.is_active !== false);
+      if (activeComps.length === 0) {
+        setIsCompanyMissingModalOpen(true);
+      }
       const savedCompId = localStorage.getItem('last_selected_company_id_estimate');
       if (!editId) {
         if (savedCompId) {
@@ -244,9 +254,6 @@ function EstimatesPageContent() {
         if (activeComps.length > 0) {
           setSelectedCompany(activeComps[0]);
           setNotes(activeComps[0].terms_conditions?.trim() || DEFAULT_ESTIMATE_TERMS);
-        } else if (comps.length > 0) {
-          setSelectedCompany(comps[0]);
-          setNotes(comps[0].terms_conditions?.trim() || DEFAULT_ESTIMATE_TERMS);
         } else {
           setNotes(DEFAULT_ESTIMATE_TERMS);
         }
@@ -259,6 +266,7 @@ function EstimatesPageContent() {
         }
       }
     }).catch(() => {
+      setCompaniesLoaded(true);
       if (!editId) {
         const saved = localStorage.getItem('default_estimate_terms');
         setNotes(saved || DEFAULT_ESTIMATE_TERMS);
@@ -435,6 +443,11 @@ function EstimatesPageContent() {
 
   // Handle Checkout / Generate Estimate with Popup Validation
   const handleCreateEstimate = () => {
+    const activeComps = companies.filter((c) => c.is_active !== false);
+    if (companiesLoaded && activeComps.length === 0) {
+      setIsCompanyMissingModalOpen(true);
+      return;
+    }
     if (!selectedDealer) {
       showToast('⚠️ Please select a Party / Customer before generating quotation.');
       dealerDropRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -471,7 +484,7 @@ function EstimatesPageContent() {
             total_tax_amount: totalTaxAmount,
             grand_total: grandTotal,
             notes: notes.trim() || undefined,
-            company_id: selectedCompany?.id || companies.find(c => c.is_active !== false)?.id || 2,
+            company_id: selectedCompany?.id || companies.find(c => c.is_active !== false)?.id,
             company_visibility: companyVisibility,
           });
         } else {
@@ -482,7 +495,7 @@ function EstimatesPageContent() {
             total_tax_amount: totalTaxAmount,
             grand_total: grandTotal,
             notes: notes.trim() || undefined,
-            company_id: selectedCompany?.id || companies.find(c => c.is_active !== false)?.id || 2,
+            company_id: selectedCompany?.id || companies.find(c => c.is_active !== false)?.id,
             company_visibility: companyVisibility,
           });
         }
@@ -1470,6 +1483,13 @@ function EstimatesPageContent() {
             setNotes(c.terms_conditions?.trim() || DEFAULT_ESTIMATE_TERMS);
           }
         }}
+      />
+
+      <CompanyRequiredModal
+        isOpen={isCompanyMissingModalOpen}
+        onClose={() => setIsCompanyMissingModalOpen(false)}
+        userRole={userRole}
+        contextLabel="an Estimate"
       />
     </div>
   );

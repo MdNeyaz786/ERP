@@ -75,26 +75,24 @@ CREATE TABLE stock_ledger (
 -- 5. COMPANY SETTINGS
 CREATE TABLE company_settings (
     id INT PRIMARY KEY DEFAULT 1,
-    company_name TEXT DEFAULT 'GOALS ENTERPRISES',
-    address TEXT DEFAULT 'SHOP NO 07 SIKANDERPUR GURUGRAM HARYANA PIN CODE-122002',
-    phone TEXT DEFAULT '8851307560',
-    email TEXT DEFAULT 'goalsenterprisess@gmail.com',
-    gstin TEXT DEFAULT '06CLEPK4084K1ZV',
-    state TEXT DEFAULT '06-Haryana',
+    company_name TEXT NOT NULL DEFAULT '',
+    address TEXT DEFAULT '',
+    phone TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    gstin TEXT DEFAULT '',
+    state TEXT DEFAULT '',
     logo_url TEXT,
     last_archived_date DATE,
-    bank_name TEXT DEFAULT 'KOTAK MAHINDRA BANK LIMITED',
-    account_no TEXT DEFAULT '2345233341',
-    ifsc_code TEXT DEFAULT 'KKBK0004282',
-    account_holder TEXT DEFAULT 'Goals Enterprises',
-    terms_conditions TEXT DEFAULT '1. Goods once sold will not be taken back.\n2. Subject to Gurugram Jurisdiction.',
+    bank_name TEXT DEFAULT '',
+    account_no TEXT DEFAULT '',
+    ifsc_code TEXT DEFAULT '',
+    account_holder TEXT DEFAULT '',
+    terms_conditions TEXT DEFAULT '1. Goods once sold will not be taken back.\n2. Cartage as per actuals extra.',
     upi_id TEXT DEFAULT '',
     eway_username TEXT DEFAULT '',
     eway_password TEXT DEFAULT '',
     is_active BOOLEAN DEFAULT true
 );
-
-INSERT INTO company_settings (id) VALUES (1) ON CONFLICT DO NOTHING;
 
 -- AUDIT LOGS
 CREATE TABLE audit_logs (

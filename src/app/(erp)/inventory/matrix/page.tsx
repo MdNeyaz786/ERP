@@ -99,10 +99,17 @@ export default function LiveStockMatrixPage() {
         return group;
       }
       
-      // Otherwise, filter shades by code
-      const matchingShades = group.shades.filter(s => 
-        s.shade_code.toLowerCase().includes(query)
-      );
+      // Otherwise, filter shades by code or accessory/column name
+      const matchingShades = group.shades.filter((s) => {
+        const isCommon = s.shade_code.toUpperCase() === 'COMMON';
+        const codeMatch =
+          s.shade_code.toLowerCase().includes(query) ||
+          (isCommon && 'group accessory shared'.includes(query));
+        const colMatch = Object.entries(s.stock).some(
+          ([col, qty]) => qty > 0 && col.toLowerCase().includes(query)
+        );
+        return codeMatch || colMatch;
+      });
 
       return {
         ...group,
@@ -123,9 +130,10 @@ export default function LiveStockMatrixPage() {
     const headers = ['Shade Code', ...displayGroup.columns, 'Total'];
     const rows = displayGroup.shades.map(s => {
       const catCols = displayGroup.columns.map(col => s.stock[col] || 0);
+      const label = s.shade_code.toUpperCase() === 'COMMON' ? 'Group Accessory (Shared)' : s.shade_code;
       
       return [
-        s.shade_code,
+        label,
         ...catCols,
         s.row_total
       ];
@@ -164,8 +172,9 @@ export default function LiveStockMatrixPage() {
     const headers = ['Shade Code', ...displayGroup.columns, 'Total'];
     const bodyData = displayGroup.shades.map(s => {
       const catCols = displayGroup.columns.map(col => s.stock[col] ? s.stock[col].toString() : '-');
+      const label = s.shade_code.toUpperCase() === 'COMMON' ? 'Group Accessory (Shared)' : s.shade_code;
       return [
-        s.shade_code,
+        label,
         ...catCols,
         s.row_total.toString()
       ];
@@ -270,6 +279,9 @@ export default function LiveStockMatrixPage() {
                   ) : (
                     filteredData.map(group => {
                       const isActive = displayGroup?.group_name === group.group_name;
+                      const shadesOnlyCount = group.shades.filter(
+                        (s) => s.shade_code.toUpperCase() !== 'COMMON'
+                      ).length;
                       return (
                         <button
                           key={group.group_name}
@@ -283,7 +295,7 @@ export default function LiveStockMatrixPage() {
                           <span className="truncate">{group.group_name}</span>
                           <div className="flex items-center space-x-2 shrink-0">
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${isActive ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'}`}>
-                              {group.shades.length}
+                              {shadesOnlyCount || group.shades.length}
                             </span>
                             {isActive && <ChevronRight className="w-4 h-4 text-blue-500" />}
                           </div>
@@ -316,7 +328,10 @@ export default function LiveStockMatrixPage() {
                             Smart Grid Mode
                           </span>
                         </div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">Live Stock Matrix • {displayGroup.shades.length} shades</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
+                          Live Stock Matrix •{' '}
+                          {displayGroup.shades.filter((s) => s.shade_code.toUpperCase() !== 'COMMON').length} shades
+                        </p>
                       </div>
                       
                       <div className="flex items-center space-x-3">
@@ -387,6 +402,7 @@ export default function LiveStockMatrixPage() {
                         {/* Grid Data Rows */}
                         <div className="space-y-1.5 border-t border-gray-100 dark:border-gray-800 pt-3">
                           {displayGroup.shades.map((shade) => {
+                            const isCommonRow = shade.shade_code.toUpperCase() === 'COMMON';
                             const isHighlighted =
                               highlightedShade &&
                               shade.shade_code.toUpperCase() === highlightedShade.toUpperCase();
@@ -397,6 +413,8 @@ export default function LiveStockMatrixPage() {
                                 className={`grid gap-2 items-center px-3 py-2.5 rounded-xl transition-all group border ${
                                   isHighlighted
                                     ? 'bg-blue-500/10 dark:bg-blue-500/15 border-blue-500/60 shadow-sm ring-1 ring-blue-500/30'
+                                    : isCommonRow
+                                    ? 'bg-blue-50/40 dark:bg-blue-950/20 hover:bg-blue-50/80 dark:hover:bg-blue-950/40 border-blue-100/80 dark:border-blue-900/40'
                                     : 'hover:bg-blue-50/60 dark:hover:bg-gray-800/50 border-transparent hover:border-blue-100 dark:hover:border-gray-700'
                                 }`}
                                 style={{ gridTemplateColumns: `minmax(120px, 1.5fr) repeat(${displayGroup.columns.length}, minmax(80px, 1fr)) minmax(100px, 1fr)` }}
@@ -405,12 +423,31 @@ export default function LiveStockMatrixPage() {
                                 <div className="flex items-center space-x-2">
                                   <Link
                                     href={`/inventory/item-ledger?shade=${encodeURIComponent(shade.shade_code)}&group=${encodeURIComponent(displayGroup.group_name)}`}
-                                    className="inline-flex items-center gap-1 text-sm font-bold text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-200 hover:underline group/item cursor-pointer"
-                                    title={`Click to view Item Movement Ledger for ${shade.shade_code}`}
+                                    className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-200 hover:underline group/item cursor-pointer"
+                                    title={`Click to view Item Movement Ledger for ${isCommonRow ? 'Group Accessories' : shade.shade_code}`}
                                   >
-                                    <span>{shade.shade_code}</span>
+                                    <span>{isCommonRow ? 'Group Accessory' : shade.shade_code}</span>
                                     <ExternalLink className="w-3 h-3 opacity-0 group-hover/item:opacity-100 transition-opacity" />
                                   </Link>
+                                  {isCommonRow && (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
+                                      Shared
+                                    </span>
+                                  )}
+                                  {shade.pcs_per_box && shade.pcs_per_box > 1 && (shade.main_item_pcs ?? 0) > 0 && (
+                                    shade.has_mixed_box_sizes ? (
+                                      <span
+                                        className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60"
+                                        title="Multiple box packing sizes exist in Item Ledger for this code"
+                                      >
+                                        Mixed Boxes ({shade.pcs_per_box}/box latest)
+                                      </span>
+                                    ) : (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                                        {Math.floor((shade.main_item_pcs || 0) / shade.pcs_per_box)} Box ({shade.pcs_per_box}/box)
+                                      </span>
+                                    )
+                                  )}
                                   {isHighlighted && (
                                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-600 dark:text-blue-300 border border-blue-500/30 animate-pulse">
                                       Active

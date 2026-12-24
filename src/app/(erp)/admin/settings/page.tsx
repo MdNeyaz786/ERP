@@ -344,6 +344,27 @@ export default function AdminSettingsPage() {
       </AnimatePresence>
 
       {/* Companies Dashboard Grid */}
+      {companies.length === 0 ? (
+        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-dashed border-gray-300 dark:border-gray-700 p-12 text-center max-w-xl mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+            <Building2 className="w-7 h-7" />
+          </div>
+          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-1.5">
+            No Company Profile Configured
+          </h3>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-6 leading-relaxed">
+            Create your company profile with GSTIN, address, and banking details before generating Estimates or Delivery Challans.
+          </p>
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4 mr-1.5" />
+            <span>Create Company Profile</span>
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {companies.map((comp) => {
           const isActive = comp.is_active !== false;
@@ -447,42 +468,39 @@ export default function AdminSettingsPage() {
                   <span>Edit Settings</span>
                 </button>
 
-                {companies.length > 1 && (
-                  <>
-                    {deleteConfirmId === comp.id ? (
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(comp.id)}
-                          className="px-2.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteConfirmId(null)}
-                          className="px-2 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold rounded-xl cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setDeleteConfirmId(comp.id)}
-                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all cursor-pointer"
-                        title="Delete Company Profile"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </>
+                {deleteConfirmId === comp.id ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(comp.id)}
+                      className="px-2.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmId(null)}
+                      className="px-2 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmId(comp.id)}
+                    className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all cursor-pointer"
+                    title="Delete Company Profile"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 )}
               </div>
             </div>
           );
         })}
       </div>
+      )}
 
       {/* ── ADD / EDIT COMPANY MODAL ────────────────────────────── */}
       <AnimatePresence>
@@ -588,7 +606,7 @@ export default function AdminSettingsPage() {
                       required
                       value={formData.company_name}
                       onChange={(e) => setFormData({ ...formData, company_name: e.target.value })}
-                      placeholder="e.g. FLOOR BOOK ENTERPRISES"
+                      placeholder="e.g. YOUR COMPANY NAME"
                       className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl text-sm font-bold text-gray-900 dark:text-white uppercase focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
@@ -602,7 +620,7 @@ export default function AdminSettingsPage() {
                       required
                       value={formData.gstin}
                       onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
-                      placeholder="e.g. 06CLEPK4084K1ZV"
+                      placeholder="e.g. 22AAAAA0000A1Z5"
                       className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl text-sm font-mono font-bold text-gray-900 dark:text-white uppercase focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
@@ -643,7 +661,7 @@ export default function AdminSettingsPage() {
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="e.g. 8851307560"
+                      placeholder="e.g. 9876543210"
                       className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
@@ -678,7 +696,7 @@ export default function AdminSettingsPage() {
                         type="text"
                         value={formData.bank_name}
                         onChange={(e) => setFormData({ ...formData, bank_name: e.target.value })}
-                        placeholder="e.g. KOTAK MAHINDRA BANK LIMITED"
+                        placeholder="e.g. HDFC BANK"
                         className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>
@@ -691,7 +709,7 @@ export default function AdminSettingsPage() {
                         type="text"
                         value={formData.account_no}
                         onChange={(e) => setFormData({ ...formData, account_no: e.target.value })}
-                        placeholder="e.g. 2345233341"
+                        placeholder="e.g. 1234567890"
                         className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl text-sm font-mono text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>
@@ -704,7 +722,7 @@ export default function AdminSettingsPage() {
                         type="text"
                         value={formData.ifsc_code}
                         onChange={(e) => setFormData({ ...formData, ifsc_code: e.target.value.toUpperCase() })}
-                        placeholder="e.g. KKBK0004282"
+                        placeholder="e.g. HDFC0001234"
                         className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl text-sm font-mono text-gray-900 dark:text-white uppercase focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>
@@ -717,7 +735,7 @@ export default function AdminSettingsPage() {
                         type="text"
                         value={formData.account_holder}
                         onChange={(e) => setFormData({ ...formData, account_holder: e.target.value })}
-                        placeholder="e.g. Floor Book"
+                        placeholder="e.g. Your Company Name"
                         className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>

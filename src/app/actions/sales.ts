@@ -168,7 +168,7 @@ export async function getSalesRegister(searchQuery?: string): Promise<SalesRegis
     if (!compId) {
       compId = defaultActiveId;
     }
-    const compInfo = companyMap.get(compId) || { name: 'Floor Book', logo: null, isActive: true };
+    const compInfo = companyMap.get(compId) || { name: 'Company Not Set', logo: null, isActive: true };
 
     // Resolve visibility preset if stored
     let visibilityPreset: string | null = null;

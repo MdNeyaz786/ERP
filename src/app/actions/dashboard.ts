@@ -2,6 +2,7 @@
 
 import { getFinanceClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { isItemEnabledByFeatureFlags } from '@/config/erpFeatures';
 import type { TransactionType } from '@/types/erp';
 
 export interface DashboardSummary {
@@ -77,7 +78,7 @@ export async function getDashboardStats(): Promise<DashboardSummary> {
   // 2. Fetch total godown live stock
   const { data: allStock } = await db
     .from('godown_stock')
-    .select('group_name, total_pcs');
+    .select('*');
 
   let totalGodownPcs = 0;
   let lowStockCount = 0;
@@ -86,6 +87,8 @@ export async function getDashboardStats(): Promise<DashboardSummary> {
 
   if (allStock) {
     for (const s of allStock) {
+      if (s.is_active === false) continue;
+      if (!isItemEnabledByFeatureFlags(s)) continue;
       const pcs = Number(s.total_pcs) || 0;
       totalGodownPcs += pcs;
       if (s.group_name) {
@@ -147,14 +150,16 @@ export async function getLowStockAlerts() {
     .select('*')
     .lt('total_pcs', 51)
     .order('total_pcs', { ascending: true })
-    .limit(12);
+    .limit(20);
 
   if (error) {
     console.error('Error fetching low stock alerts:', error);
     return [];
   }
 
-  return data ?? [];
+  return (data ?? [])
+    .filter((item: any) => item.is_active !== false && isItemEnabledByFeatureFlags(item))
+    .slice(0, 12);
 }
 
 /**

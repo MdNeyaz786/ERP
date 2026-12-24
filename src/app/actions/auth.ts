@@ -2,6 +2,7 @@
 
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { createHash } from 'crypto';
 
 export type UserProfile = {
   id: string;
@@ -55,7 +56,10 @@ export async function getUserProfile(): Promise<UserProfile | null> {
   
   const email = user.email || null;
   const name = meta.full_name || meta.name || (email ? email.split('@')[0] : 'User');
-  const avatar_url = meta.avatar_url || meta.picture || null;
+  const gravatarUrl = email
+    ? `https://www.gravatar.com/avatar/${createHash('md5').update(email.trim().toLowerCase()).digest('hex')}?s=96&d=404`
+    : null;
+  const avatar_url = meta.avatar_url || meta.picture || gravatarUrl;
   const role = meta.role || user.app_metadata?.role || 'STAFF';
 
   return {

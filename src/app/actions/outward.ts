@@ -2,6 +2,7 @@
 
 import { getFinanceClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { isItemEnabledByFeatureFlags } from '@/config/erpFeatures';
 import type { ChallanLineItem, BusinessParty, CompanySettings } from '@/types/erp';
 
 // ─────────────────────────────────────────────────────────────
@@ -67,7 +68,7 @@ function sortAvailableTypes(types: any[]) {
   const getOrder = (t: any) => {
     const cat = (t.item_category || '').toLowerCase().trim();
     const acc = (t.accessory_name || '').toLowerCase().trim();
-    if (cat === 'panel' || (!acc && cat.includes('panel'))) return 1;
+    if (cat === 'panel' || cat === 'flooring' || (!acc && cat.includes('panel'))) return 1;
     if (acc.includes('l-profile') || acc.includes('l profile') || acc.startsWith('l-') || acc === 'l' || cat.includes('l-profile')) return 2;
     if (acc.includes('u-profile') || acc.includes('u profile') || acc.startsWith('u-') || acc === 'u' || cat.includes('u-profile')) return 3;
     return 4;
@@ -90,19 +91,47 @@ export async function searchShades(query: string) {
     .gt('total_pcs', 0)
     .limit(50);
 
-  // Filter active stock (exclude archived items)
-  const activeStock = (stockData || []).filter(st => st.is_active !== false);
+  // Filter active stock (exclude archived items and disabled modules)
+  const activeStock = (stockData || []).filter(
+    (st) => st.is_active !== false && isItemEnabledByFeatureFlags(st)
+  );
   if (activeStock.length === 0) return [];
+
+  // Also fetch Group-level Accessories (shade_code = 'COMMON') for any matched groups
+  const matchedGroups = Array.from(new Set(activeStock.map((s) => s.group_name).filter(Boolean)));
+  let groupAccRows: any[] = [];
+  if (matchedGroups.length > 0) {
+    const { data: accData } = await db
+      .from('godown_stock')
+      .select('*')
+      .in('group_name', matchedGroups)
+      .eq('shade_code', 'COMMON')
+      .gt('total_pcs', 0);
+
+    groupAccRows = (accData || []).filter(
+      (st) => st.is_active !== false && isItemEnabledByFeatureFlags(st)
+    );
+  }
+
+  const combinedStock = [...activeStock];
+  const seenIds = new Set(activeStock.map((s) => s.id));
+  for (const ga of groupAccRows) {
+    if (!seenIds.has(ga.id)) {
+      combinedStock.push(ga);
+      seenIds.add(ga.id);
+    }
+  }
 
   // Group the flat stockData by shade_code & group_name for UI display
   const grouped = new Map<string, any>();
 
-  for (const st of activeStock) {
+  for (const st of combinedStock) {
     const key = `${st.group_name}_${st.shade_code}`;
     if (!grouped.has(key)) {
       grouped.set(key, {
         group_name: st.group_name,
         shade_code: st.shade_code,
+        is_group_accessory: (st.shade_code || '').toUpperCase() === 'COMMON',
         available_types: []
       });
     }
@@ -111,6 +140,8 @@ export async function searchShades(query: string) {
       item_category: st.item_category,
       accessory_name: st.accessory_name,
       total_pcs: st.total_pcs,
+      pcs_per_box: Math.max(1, Number(st.pcs_per_box) || 1),
+      product_type: st.product_type || (st.item_category === 'Flooring' ? 'FLOORING' : 'PANEL'),
       default_price: st.default_price,
       default_gst: st.default_gst,
       hsn_code: st.hsn_code || st.default_hsn
@@ -121,7 +152,13 @@ export async function searchShades(query: string) {
     sortAvailableTypes(shade.available_types);
   }
 
-  return Array.from(grouped.values());
+  // Put specific shade matches first, then COMMON group accessories
+  return Array.from(grouped.values()).sort((a, b) => {
+    if (a.is_group_accessory !== b.is_group_accessory) {
+      return a.is_group_accessory ? 1 : -1;
+    }
+    return 0;
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -131,7 +168,7 @@ export async function getFullCatalog() {
   const db = getFinanceClient();
   const { data: stockData, error } = await db
     .from('godown_stock')
-    .select('group_name, shade_code, item_category, accessory_name, default_price, default_gst, default_hsn, hsn_code, is_active, total_pcs')
+    .select('*')
     .order('shade_code', { ascending: true });
 
   if (error) {
@@ -139,7 +176,9 @@ export async function getFullCatalog() {
     return [];
   }
 
-  const activeStock = (stockData || []).filter(st => st.is_active !== false);
+  const activeStock = (stockData || []).filter(
+    (st) => st.is_active !== false && isItemEnabledByFeatureFlags(st)
+  );
   const grouped = new Map<string, any>();
 
   for (const st of activeStock) {
@@ -148,6 +187,7 @@ export async function getFullCatalog() {
       grouped.set(key, {
         group_name: st.group_name,
         shade_code: st.shade_code,
+        is_group_accessory: (st.shade_code || '').toUpperCase() === 'COMMON',
         available_types: []
       });
     }
@@ -156,6 +196,8 @@ export async function getFullCatalog() {
       item_category: st.item_category,
       accessory_name: st.accessory_name,
       total_pcs: st.total_pcs,
+      pcs_per_box: Math.max(1, Number(st.pcs_per_box) || 1),
+      product_type: st.product_type || (st.item_category === 'Flooring' ? 'FLOORING' : 'PANEL'),
       default_price: st.default_price,
       default_gst: st.default_gst,
       hsn_code: st.hsn_code || st.default_hsn
@@ -258,6 +300,22 @@ export async function submitOutwardChallan(
 
   const db = getFinanceClient();
 
+  // Enforce at least one active company profile exists before creating a challan
+  const { data: activeCompanies, error: compErr } = await db
+    .from('company_settings')
+    .select('id, is_active')
+    .order('id', { ascending: true });
+
+  const validCompanies = (activeCompanies || []).filter((c: any) => c.is_active !== false);
+  if (compErr || validCompanies.length === 0) {
+    return {
+      success: false,
+      error: 'Company profile is not configured. Please create an active company in Company Settings first.',
+    };
+  }
+  const resolvedCompanyId =
+    validCompanies.find((c: any) => c.id === payload.company_id)?.id || validCompanies[0].id;
+
   // ── STEP 1: Pre-flight stock validation ──────────────────
   const stockErrors: Record<string, string> = {};
 
@@ -319,7 +377,7 @@ export async function submitOutwardChallan(
     ship_to_mobile: payload.ship_to_mobile,
     ship_to_address: payload.ship_to_address,
     notes: payload.notes,
-    company_id: payload.company_id || 1,
+    company_id: resolvedCompanyId,
     company_visibility: payload.company_visibility || null,
   };
 
@@ -470,7 +528,7 @@ export async function submitOutwardChallan(
       transporter_name: payload.tax_details?.transporter_name || null,
       distance_km: payload.tax_details?.distance_km ? Number(payload.tax_details.distance_km) : null,
       status: 'GENERATED',
-      company_id: payload.company_id || 1,
+      company_id: resolvedCompanyId,
     };
 
     let { data: invData, error: invErr } = await db

@@ -1,14 +1,21 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import SessionWatcher from '@/components/auth/SessionWatcher';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 
-const inter = Inter({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-mono',
 });
 
 export const viewport: Viewport = {
@@ -61,12 +68,16 @@ export default async function RootLayout({
     }
   } catch (err) {}
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <meta name="robots" content="noindex, nofollow, noarchive" />
         <meta name="googlebot" content="noindex, nofollow, noarchive" />
       </head>
-      <body className="bg-white text-gray-900 dark:bg-[#06090e] dark:text-slate-100 antialiased min-h-screen selection:bg-amber-500/20 selection:text-amber-300 transition-colors duration-300">
+      <body className="bg-slate-50 text-slate-900 dark:bg-[#06090e] dark:text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500/20 selection:text-blue-700 dark:selection:text-blue-300 transition-colors duration-300">
         <ThemeProvider>
           {userId && sessionId && (
             <SessionWatcher userId={userId} currentSessionId={sessionId} />

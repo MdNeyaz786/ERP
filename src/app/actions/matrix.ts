@@ -54,7 +54,7 @@ export async function getMatrixStockData(): Promise<MatrixGroup[]> {
   const db = getFinanceClient();
   const { data: stock, error: stockErr } = await db
     .from('godown_stock')
-    .select('group_name, shade_code, item_category, accessory_name, total_pcs, is_active')
+    .select('group_name, shade_code, item_category, accessory_name, total_pcs, is_active, pcs_per_box')
     .gt('total_pcs', 0);
 
   if (stockErr) {
@@ -62,7 +62,33 @@ export async function getMatrixStockData(): Promise<MatrixGroup[]> {
     return [];
   }
 
-  return computeMatrixData(stock);
+  // Detect any shades that were inwarded with multiple distinct pcs_per_box packings
+  const mixedBoxKeys = new Set<string>();
+  try {
+    const { data: ledgerPacks } = await db
+      .from('stock_ledger')
+      .select('group_name, shade_code, pcs_per_box')
+      .eq('transaction_type', 'INWARD')
+      .not('pcs_per_box', 'is', null);
+
+    if (ledgerPacks && ledgerPacks.length > 0) {
+      const packMap = new Map<string, Set<number>>();
+      for (const row of ledgerPacks as any[]) {
+        const pack = Number(row.pcs_per_box) || 0;
+        if (pack <= 1 || !row.group_name || !row.shade_code) continue;
+        const key = `${row.group_name.trim().toUpperCase()}::${row.shade_code.trim().toUpperCase()}`;
+        if (!packMap.has(key)) packMap.set(key, new Set<number>());
+        packMap.get(key)!.add(pack);
+      }
+      for (const [k, sizes] of packMap.entries()) {
+        if (sizes.size > 1) mixedBoxKeys.add(k);
+      }
+    }
+  } catch {
+    // Graceful skip if stock_ledger lacks pcs_per_box column
+  }
+
+  return computeMatrixData(stock, mixedBoxKeys);
 }
 
 export async function getChallanDispatchRegister(

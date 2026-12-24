@@ -25,6 +25,9 @@ export interface BusinessParty {
 export interface GodownStock {
   id: string;
   group_name: string;
+  group_category?: string | null;
+  product_type?: 'PANEL' | 'FLOORING' | string;
+  pcs_per_box?: number;
   shade_code: string;
   item_category: string;
   accessory_name?: string | null;
@@ -79,6 +82,8 @@ export interface StockLedgerRow {
   gst_rate: number;
   total_amount: number;
   hsn_sac?: string;
+  boxes_count?: number | null;
+  pcs_per_box?: number | null;
   remarks?: string;
   challan_id?: string;
   transaction_date: string;
@@ -97,6 +102,7 @@ export interface ChallanLineItem {
   quantity: number;
   unit?: string;
   available_pcs: number; // For validation
+  pcs_per_box?: number;
   price_per_unit: number;
   gst_rate: number;
   total_amount: number;

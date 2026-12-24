@@ -22,6 +22,7 @@ import {
 import { getEstimateById } from '@/app/actions/estimates';
 import ConvertToChallanModal from '@/components/shared/ConvertToChallanModal';
 import type { TransactionType } from '@/types/erp';
+import { ENABLE_PANELS, ENABLE_FLOORING } from '@/config/erpFeatures';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -33,6 +34,8 @@ export interface GroupedFeedItem {
   shade_code: string;
   party_name?: string;
   remarks?: string;
+  flooring_qty: number;
+  has_flooring: boolean;
   panel_qty: number;
   has_panel: boolean;
   l_profile_qty: number;
@@ -73,7 +76,8 @@ export default function V2CommandCenterDashboard() {
       
       const isL = acc.includes('l-') || acc.includes('l ') || acc === 'l' || acc.startsWith('l profile') || acc.startsWith('l-profile') || cat.includes('l-profile');
       const isU = acc.includes('u-') || acc.includes('u ') || acc === 'u' || acc.startsWith('u profile') || acc.startsWith('u-profile') || cat.includes('u-profile');
-      const isPanel = !isL && !isU && (cat.includes('panel') || (!acc && cat !== 'accessory'));
+      const isFlooring = !isL && !isU && cat.includes('flooring');
+      const isPanel = !isL && !isU && !isFlooring && (cat.includes('panel') || (!acc && cat !== 'accessory'));
 
       // Match an existing group within ~10 minutes with same shade, type, and party
       const match = groups.find(g => 
@@ -84,7 +88,10 @@ export default function V2CommandCenterDashboard() {
       );
 
       if (match) {
-        if (isPanel) {
+        if (isFlooring) {
+          match.flooring_qty += item.quantity;
+          match.has_flooring = true;
+        } else if (isPanel) {
           match.panel_qty += item.quantity;
           match.has_panel = true;
         } else if (isL) {
@@ -111,13 +118,15 @@ export default function V2CommandCenterDashboard() {
           shade_code: item.shade_code,
           party_name: item.party_name,
           remarks: item.remarks,
+          flooring_qty: isFlooring ? item.quantity : 0,
+          has_flooring: isFlooring,
           panel_qty: isPanel ? item.quantity : 0,
           has_panel: isPanel,
           l_profile_qty: isL ? item.quantity : 0,
           has_l_profile: isL,
           u_profile_qty: isU ? item.quantity : 0,
           has_u_profile: isU,
-          other_items: (!isPanel && !isL && !isU) ? [{
+          other_items: (!isFlooring && !isPanel && !isL && !isU) ? [{
             name: item.accessory_name || item.item_category,
             qty: item.quantity
           }] : [],
@@ -239,15 +248,15 @@ export default function V2CommandCenterDashboard() {
 
   return (
     <div className="w-full font-sans pb-12 animate-in fade-in duration-300">
-      <main className="w-full max-w-[1720px] mx-auto px-4 sm:px-8 pt-6 space-y-8">
+      <main className="w-full max-w-[1720px] mx-auto px-3 sm:px-5 pt-5 space-y-6">
         
         {/* KPI Grid */}
-        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-5 text-white shadow-lg shadow-blue-500/20 flex flex-col justify-between">
+        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 xl:gap-3.5">
+          <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-3.5 xl:p-4 text-white shadow-lg shadow-blue-500/20 flex flex-col justify-between">
             <div>
-              <div className="flex items-center space-x-2 text-blue-200 mb-1">
-                <Boxes className="w-4 h-4" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">Godown Volume</h3>
+              <div className="flex items-center space-x-1.5 text-blue-200 mb-1">
+                <Boxes className="w-4 h-4 shrink-0" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider truncate">Godown Volume</h3>
               </div>
               {loading ? (
                 <div className="h-8 w-20 bg-white/20 animate-pulse rounded mt-2"></div>
@@ -255,138 +264,138 @@ export default function V2CommandCenterDashboard() {
                 <p className="text-2xl font-black">{(stats?.totalGodownPcs || 0).toLocaleString()} <span className="text-xs font-medium text-blue-200">pcs</span></p>
               )}
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5">
-              <span className="text-xs font-bold text-blue-100">{stats?.uniqueGroupsCount || 0} Groups</span>
-              <Link href="/inventory/matrix" className="text-xs bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded-full font-bold transition-colors">
+            <div className="mt-3 flex items-center justify-between gap-1 border-t border-white/20 pt-2.5">
+              <span className="text-[10.5px] xl:text-[11px] font-bold text-blue-100 whitespace-nowrap truncate min-w-0">{stats?.uniqueGroupsCount || 0} Groups</span>
+              <Link href="/inventory/matrix" className="text-[10.5px] xl:text-[11px] bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded-full font-bold transition-colors whitespace-nowrap shrink-0">
                 Matrix &rarr;
               </Link>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-colors">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-3.5 xl:p-4 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-colors">
             <div>
-              <div className="flex items-center space-x-2 text-emerald-600 dark:text-emerald-400 mb-2">
-                <ArrowDownRight className="w-4 h-4" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">Today&apos;s Inward</h3>
+              <div className="flex items-center space-x-1.5 text-emerald-600 dark:text-emerald-400 mb-2">
+                <ArrowDownRight className="w-4 h-4 shrink-0" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider truncate">Today&apos;s Inward</h3>
               </div>
               <p className="text-2xl font-black text-gray-900 dark:text-white">{stats?.todayInwardPcs.toLocaleString() || 0} <span className="text-xs font-medium text-gray-500 dark:text-gray-400">pcs</span></p>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
-              <span className="text-xs font-bold text-gray-400 dark:text-gray-500">{stats?.todayInwardCount || 0} entries</span>
+            <div className="mt-3 flex items-center justify-between gap-1 border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
+              <span className="text-[10.5px] xl:text-[11px] font-bold text-gray-400 dark:text-gray-500 whitespace-nowrap truncate min-w-0">{stats?.todayInwardCount || 0} entries</span>
               <Link
                 href="/inventory/inward"
                 onClick={() => setNavigatingTo('/inventory/inward')}
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                className="hidden sm:inline-flex items-center gap-0.5 text-[10.5px] xl:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0"
               >
                 <span>Add Items</span>
                 {navigatingTo === '/inventory/inward' ? (
                   <Loader2 className="w-3 h-3 animate-spin text-emerald-600 dark:text-emerald-400" />
                 ) : (
-                  <span className="text-xs font-mono">&rarr;</span>
+                  <span className="text-[11px] font-mono">&rarr;</span>
                 )}
               </Link>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-colors">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-3.5 xl:p-4 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-colors">
             <div>
-              <div className="flex items-center space-x-2 text-blue-600 dark:text-blue-400 mb-2">
-                <ArrowUpRight className="w-4 h-4" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">Today&apos;s Outward</h3>
+              <div className="flex items-center space-x-1.5 text-blue-600 dark:text-blue-400 mb-2">
+                <ArrowUpRight className="w-4 h-4 shrink-0" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider truncate">Today&apos;s Outward</h3>
               </div>
               <p className="text-2xl font-black text-gray-900 dark:text-white">{stats?.todayOutwardPcs.toLocaleString() || 0} <span className="text-xs font-medium text-gray-500 dark:text-gray-400">pcs</span></p>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
-              <span className="text-xs font-bold text-gray-400 dark:text-gray-500">{stats?.todayOutwardCount || 0} challans</span>
+            <div className="mt-3 flex items-center justify-between gap-1 border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
+              <span className="text-[10.5px] xl:text-[11px] font-bold text-gray-400 dark:text-gray-500 whitespace-nowrap truncate min-w-0">{stats?.todayOutwardCount || 0} challans</span>
               <Link
                 href="/inventory/outward"
                 onClick={() => setNavigatingTo('/inventory/outward')}
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                className="hidden sm:inline-flex items-center gap-0.5 text-[10.5px] xl:text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
               >
                 <span>Create Challan</span>
                 {navigatingTo === '/inventory/outward' ? (
                   <Loader2 className="w-3 h-3 animate-spin text-blue-600 dark:text-blue-400" />
                 ) : (
-                  <span className="text-xs font-mono">&rarr;</span>
+                  <span className="text-[11px] font-mono">&rarr;</span>
                 )}
               </Link>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-colors">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-3.5 xl:p-4 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-colors">
             <div>
-              <div className="flex items-center space-x-2 text-amber-600 dark:text-amber-400 mb-2">
-                <RefreshCw className="w-4 h-4" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">Today&apos;s Returns</h3>
+              <div className="flex items-center space-x-1.5 text-amber-600 dark:text-amber-400 mb-2">
+                <RefreshCw className="w-4 h-4 shrink-0" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider truncate">Today&apos;s Returns</h3>
               </div>
               <p className="text-2xl font-black text-gray-900 dark:text-white">{stats?.todayReturnPcs.toLocaleString() || 0} <span className="text-xs font-medium text-gray-500 dark:text-gray-400">pcs</span></p>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
-              <span className="text-xs font-bold text-gray-400 dark:text-gray-500">Restocked</span>
+            <div className="mt-3 flex items-center justify-between gap-1 border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
+              <span className="text-[10.5px] xl:text-[11px] font-bold text-gray-400 dark:text-gray-500 whitespace-nowrap truncate min-w-0">Restocked</span>
               <Link
                 href="/inventory/return"
                 onClick={() => setNavigatingTo('/inventory/return')}
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline"
+                className="hidden sm:inline-flex items-center gap-0.5 text-[10.5px] xl:text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline whitespace-nowrap shrink-0"
               >
                 <span>Record Return</span>
                 {navigatingTo === '/inventory/return' ? (
                   <Loader2 className="w-3 h-3 animate-spin text-amber-600 dark:text-amber-400" />
                 ) : (
-                  <span className="text-xs font-mono">&rarr;</span>
+                  <span className="text-[11px] font-mono">&rarr;</span>
                 )}
               </Link>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-colors">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-3.5 xl:p-4 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-colors">
             <div>
-              <div className="flex items-center space-x-2 text-red-600 dark:text-red-400 mb-2">
-                <AlertTriangle className="w-4 h-4" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">Damages</h3>
+              <div className="flex items-center space-x-1.5 text-red-600 dark:text-red-400 mb-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider truncate">Damages</h3>
               </div>
               <p className="text-2xl font-black text-gray-900 dark:text-white">{stats?.todayDamagePcs.toLocaleString() || 0} <span className="text-xs font-medium text-gray-500 dark:text-gray-400">pcs</span></p>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
-              <span className="text-xs font-bold text-gray-400 dark:text-gray-500">Deducted</span>
+            <div className="mt-3 flex items-center justify-between gap-1 border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
+              <span className="text-[10.5px] xl:text-[11px] font-bold text-gray-400 dark:text-gray-500 whitespace-nowrap truncate min-w-0">Deducted</span>
               <Link
                 href="/inventory/damage"
                 onClick={() => setNavigatingTo('/inventory/damage')}
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-red-600 dark:text-red-400 hover:underline"
+                className="hidden sm:inline-flex items-center gap-0.5 text-[10.5px] xl:text-[11px] font-bold text-red-600 dark:text-red-400 hover:underline whitespace-nowrap shrink-0"
               >
                 <span>Record Damage</span>
                 {navigatingTo === '/inventory/damage' ? (
                   <Loader2 className="w-3 h-3 animate-spin text-red-600 dark:text-red-400" />
                 ) : (
-                  <span className="text-xs font-mono">&rarr;</span>
+                  <span className="text-[11px] font-mono">&rarr;</span>
                 )}
               </Link>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-all group hover:border-indigo-400 dark:hover:border-indigo-600 hover:shadow-md">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl p-3.5 xl:p-4 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between transition-all group hover:border-indigo-400 dark:hover:border-indigo-600 hover:shadow-md">
             <div>
-              <div className="flex items-center space-x-2 text-indigo-600 dark:text-indigo-400 mb-2">
-                <Calculator className="w-4 h-4" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">Today&apos;s Estimates</h3>
+              <div className="flex items-center space-x-1.5 text-indigo-600 dark:text-indigo-400 mb-2">
+                <Calculator className="w-4 h-4 shrink-0" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider truncate">Today&apos;s Estimates</h3>
               </div>
               <p className="text-2xl font-black text-gray-900 dark:text-white">
                 {stats?.todayEstimatesCount || 0} <span className="text-xs font-medium text-gray-500 dark:text-gray-400">quotes</span>
               </p>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
-              <span className="text-xs font-bold text-gray-400 dark:text-gray-500 truncate mr-1">
+            <div className="mt-3 flex items-center justify-between gap-1 border-t border-gray-100 dark:border-gray-800/80 pt-2.5">
+              <span className="text-[10.5px] xl:text-[11px] font-bold text-gray-400 dark:text-gray-500 whitespace-nowrap truncate min-w-0">
                 {stats?.todayEstimatesAmount ? `₹${stats.todayEstimatesAmount.toLocaleString('en-IN')}` : `${stats?.totalEstimatesCount || 0} total`}
               </span>
               <Link
                 href="/sales/estimates"
                 onClick={() => setNavigatingTo('/sales/estimates')}
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0"
+                className="hidden sm:inline-flex items-center gap-0.5 text-[10.5px] xl:text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
               >
                 <span>Create Estimate</span>
                 {navigatingTo === '/sales/estimates' ? (
                   <Loader2 className="w-3 h-3 animate-spin text-indigo-600 dark:text-indigo-400 shrink-0" />
                 ) : (
-                  <span className="text-xs font-mono">&rarr;</span>
+                  <span className="text-[11px] font-mono">&rarr;</span>
                 )}
               </Link>
             </div>
@@ -602,10 +611,16 @@ export default function V2CommandCenterDashboard() {
                 <thead className="bg-white dark:bg-gray-900 sticky top-0 border-b border-gray-100 dark:border-gray-800 text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider z-10">
                   <tr>
                     <th className="px-4 py-3">Type & Time</th>
-                    <th className="px-4 py-3">Shade Code</th>
-                    <th className="px-3 py-3 text-center">Panel</th>
-                    <th className="px-3 py-3 text-center">L Profile</th>
-                    <th className="px-3 py-3 text-center">U Profile</th>
+                    <th className="px-4 py-3">Shade / Group</th>
+                    {ENABLE_PANELS && !ENABLE_FLOORING ? (
+                      <>
+                        <th className="px-3 py-3 text-center">Panel</th>
+                        <th className="px-3 py-3 text-center">L Profile</th>
+                        <th className="px-3 py-3 text-center">U Profile</th>
+                      </>
+                    ) : (
+                      <th className="px-4 py-3">Breakdown</th>
+                    )}
                     <th className="px-4 py-3 text-right">Total Qty</th>
                   </tr>
                 </thead>
@@ -643,54 +658,91 @@ export default function V2CommandCenterDashboard() {
 
                         <td className="px-4 py-3">
                           <p className="text-sm font-black text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                            {f.shade_code}
+                            {f.shade_code === 'COMMON' ? 'Group Accessory' : f.shade_code}
                           </p>
                           <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400">
                             {f.group_name}
                           </p>
-                          {f.other_items.length > 0 && (
+                          {ENABLE_PANELS && !ENABLE_FLOORING && f.other_items.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-1">
                               {f.other_items.map((oi, oidx) => (
-                                <span key={oi.name + oidx} className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
-                                  {oi.name}: {sign}{oi.qty}
+                                <span key={oi.name + oidx} className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50">
+                                  {oi.name}: {sign}{oi.qty} pcs
                                 </span>
                               ))}
                             </div>
                           )}
                         </td>
 
-                        {/* Panel Qty */}
-                        <td className="px-3 py-3 text-center">
-                          {f.has_panel ? (
-                            <span className={`inline-block font-mono text-xs font-black px-2 py-0.5 rounded-md border ${badgeBg}`}>
-                              {sign}{f.panel_qty}
-                            </span>
-                          ) : (
-                            <span className="text-gray-300 dark:text-gray-600 font-bold text-sm">—</span>
-                          )}
-                        </td>
+                        {ENABLE_PANELS && !ENABLE_FLOORING ? (
+                          <>
+                            {/* Panel Qty */}
+                            <td className="px-3 py-3 text-center">
+                              {f.has_panel ? (
+                                <span className={`inline-block font-mono text-xs font-black px-2 py-0.5 rounded-md border ${badgeBg}`}>
+                                  {sign}{f.panel_qty}
+                                </span>
+                              ) : (
+                                <span className="text-gray-300 dark:text-gray-600 font-bold text-sm">—</span>
+                              )}
+                            </td>
 
-                        {/* L-Profile Qty */}
-                        <td className="px-3 py-3 text-center">
-                          {f.has_l_profile ? (
-                            <span className={`inline-block font-mono text-xs font-black px-2 py-0.5 rounded-md border ${badgeBg}`}>
-                              {sign}{f.l_profile_qty}
-                            </span>
-                          ) : (
-                            <span className="text-gray-300 dark:text-gray-600 font-bold text-sm">—</span>
-                          )}
-                        </td>
+                            {/* L-Profile Qty */}
+                            <td className="px-3 py-3 text-center">
+                              {f.has_l_profile ? (
+                                <span className={`inline-block font-mono text-xs font-black px-2 py-0.5 rounded-md border ${badgeBg}`}>
+                                  {sign}{f.l_profile_qty}
+                                </span>
+                              ) : (
+                                <span className="text-gray-300 dark:text-gray-600 font-bold text-sm">—</span>
+                              )}
+                            </td>
 
-                        {/* U-Profile Qty */}
-                        <td className="px-3 py-3 text-center">
-                          {f.has_u_profile ? (
-                            <span className={`inline-block font-mono text-xs font-black px-2 py-0.5 rounded-md border ${badgeBg}`}>
-                              {sign}{f.u_profile_qty}
-                            </span>
-                          ) : (
-                            <span className="text-gray-300 dark:text-gray-600 font-bold text-sm">—</span>
-                          )}
-                        </td>
+                            {/* U-Profile Qty */}
+                            <td className="px-3 py-3 text-center">
+                              {f.has_u_profile ? (
+                                <span className={`inline-block font-mono text-xs font-black px-2 py-0.5 rounded-md border ${badgeBg}`}>
+                                  {sign}{f.u_profile_qty}
+                                </span>
+                              ) : (
+                                <span className="text-gray-300 dark:text-gray-600 font-bold text-sm">—</span>
+                              )}
+                            </td>
+                          </>
+                        ) : (
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {f.has_flooring && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60">
+                                  Flooring: <span className="font-mono font-extrabold">{sign}{f.flooring_qty}</span>
+                                </span>
+                              )}
+                              {f.has_panel && (
+                                <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeBg}`}>
+                                  Panel: <span className="font-mono font-extrabold">{sign}{f.panel_qty}</span>
+                                </span>
+                              )}
+                              {f.has_l_profile && (
+                                <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeBg}`}>
+                                  L-Profile: <span className="font-mono font-extrabold">{sign}{f.l_profile_qty}</span>
+                                </span>
+                              )}
+                              {f.has_u_profile && (
+                                <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeBg}`}>
+                                  U-Profile: <span className="font-mono font-extrabold">{sign}{f.u_profile_qty}</span>
+                                </span>
+                              )}
+                              {f.other_items.map((oi, oidx) => (
+                                <span key={oi.name + oidx} className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50">
+                                  {oi.name}: <span className="font-mono font-extrabold">{sign}{oi.qty}</span>
+                                </span>
+                              ))}
+                              {!f.has_flooring && !f.has_panel && !f.has_l_profile && !f.has_u_profile && f.other_items.length === 0 && (
+                                <span className="text-gray-300 dark:text-gray-600 font-bold text-sm">—</span>
+                              )}
+                            </div>
+                          </td>
+                        )}
 
                         {/* Total Qty */}
                         <td className="px-4 py-3 text-right">
@@ -704,7 +756,7 @@ export default function V2CommandCenterDashboard() {
                   })}
                   {filteredFeed.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-5 py-8 text-center text-sm text-gray-500 dark:text-gray-400 font-medium">
+                      <td colSpan={ENABLE_PANELS && !ENABLE_FLOORING ? 6 : 4} className="px-5 py-8 text-center text-sm text-gray-500 dark:text-gray-400 font-medium">
                         {selectedGroup === 'ALL'
                           ? 'No recent transactions.'
                           : `No recent transactions found for group "${selectedGroup}".`}
@@ -1008,39 +1060,51 @@ export default function V2CommandCenterDashboard() {
                 {/* Product Info */}
                 <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-gray-100 dark:border-gray-800">
                   <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Product Shade</p>
-                  <p className="text-xl font-black text-gray-900 dark:text-white">{selectedFeedItem.shade_code}</p>
+                  <p className="text-xl font-black text-gray-900 dark:text-white">
+                    {selectedFeedItem.shade_code === 'COMMON' ? 'Group Accessory' : selectedFeedItem.shade_code}
+                  </p>
                   <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mt-0.5">{selectedFeedItem.group_name}</p>
                 </div>
 
                 {/* Category Breakdown Card */}
                 <div className="bg-gray-50/70 dark:bg-gray-800/40 p-4 rounded-xl border border-gray-200/80 dark:border-gray-700/80 space-y-2">
                   <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Category Breakdown</p>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
-                      <p className="text-[10px] font-bold text-gray-400 uppercase">Panel</p>
-                      <p className="text-sm font-black text-gray-900 dark:text-white">
-                        {selectedFeedItem.has_panel ? `${selectedFeedItem.panel_qty} pcs` : '—'}
+                  {selectedFeedItem.has_flooring && (
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 border border-blue-100 dark:border-blue-900/50 flex items-center justify-between">
+                      <p className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase">Flooring</p>
+                      <p className="text-sm font-black text-gray-900 dark:text-white font-mono">
+                        {selectedFeedItem.flooring_qty} pcs
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
-                      <p className="text-[10px] font-bold text-gray-400 uppercase">L Profile</p>
-                      <p className="text-sm font-black text-gray-900 dark:text-white">
-                        {selectedFeedItem.has_l_profile ? `${selectedFeedItem.l_profile_qty} pcs` : '—'}
-                      </p>
+                  )}
+                  {ENABLE_PANELS && (selectedFeedItem.has_panel || selectedFeedItem.has_l_profile || selectedFeedItem.has_u_profile) && (
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+                        <p className="text-[10px] font-bold text-gray-400 uppercase">Panel</p>
+                        <p className="text-sm font-black text-gray-900 dark:text-white">
+                          {selectedFeedItem.has_panel ? `${selectedFeedItem.panel_qty} pcs` : '—'}
+                        </p>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+                        <p className="text-[10px] font-bold text-gray-400 uppercase">L Profile</p>
+                        <p className="text-sm font-black text-gray-900 dark:text-white">
+                          {selectedFeedItem.has_l_profile ? `${selectedFeedItem.l_profile_qty} pcs` : '—'}
+                        </p>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+                        <p className="text-[10px] font-bold text-gray-400 uppercase">U Profile</p>
+                        <p className="text-sm font-black text-gray-900 dark:text-white">
+                          {selectedFeedItem.has_u_profile ? `${selectedFeedItem.u_profile_qty} pcs` : '—'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
-                      <p className="text-[10px] font-bold text-gray-400 uppercase">U Profile</p>
-                      <p className="text-sm font-black text-gray-900 dark:text-white">
-                        {selectedFeedItem.has_u_profile ? `${selectedFeedItem.u_profile_qty} pcs` : '—'}
-                      </p>
-                    </div>
-                  </div>
+                  )}
                   {selectedFeedItem.other_items.length > 0 && (
-                    <div className="pt-2 border-t border-gray-200 dark:border-gray-700 space-y-1">
+                    <div className={`${(selectedFeedItem.has_flooring || selectedFeedItem.has_panel || selectedFeedItem.has_l_profile || selectedFeedItem.has_u_profile) ? 'pt-2 border-t border-gray-200 dark:border-gray-700' : ''} space-y-1`}>
                       {selectedFeedItem.other_items.map((oi, idx) => (
                         <div key={idx} className="flex justify-between text-xs py-0.5">
                           <span className="font-semibold text-gray-600 dark:text-gray-400">{oi.name}:</span>
-                          <span className="font-black text-gray-900 dark:text-white">{oi.qty} pcs</span>
+                          <span className="font-black text-gray-900 dark:text-white font-mono">{oi.qty} pcs</span>
                         </div>
                       ))}
                     </div>

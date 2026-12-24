@@ -101,12 +101,12 @@ function amountToWords(num: number): string {
 
 export default function InvoicePreview({ data, id }: { data: InvoicePreviewData; id?: string }) {
   const company = {
-    company_name: data.company?.company_name || 'FLOOR BOOK',
+    company_name: data.company?.company_name || '',
     address: data.company?.address || '',
     phone: data.company?.phone || '',
     email: data.company?.email || '',
     gstin: data.company?.gstin || '',
-    state: data.company?.state || '06-Haryana',
+    state: data.company?.state || '',
     logo_url: data.company?.logo_url || null,
     bank_name: data.company?.bank_name || '',
     account_no: data.company?.account_no || '',

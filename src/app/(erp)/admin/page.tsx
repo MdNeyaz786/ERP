@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Database, Archive, Activity, Loader2, Settings, ArrowRight, Package, FolderTree, Bot, UserPlus } from 'lucide-react';
+import { ShieldCheck, Database, Archive, Activity, Loader2, Settings, ArrowRight, Package, FolderTree, UserPlus } from 'lucide-react';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -193,33 +193,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Module 7: AI Actions History */}
-        <div 
-          onClick={() => handleNavigation('ai-history', '/admin/ai-history')} 
-          className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md hover:border-purple-500/50 dark:hover:border-purple-500/50 transition-all cursor-pointer group flex flex-col justify-between"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-purple-50 dark:bg-purple-950/60 rounded-xl group-hover:bg-purple-100 dark:group-hover:bg-purple-900/60 transition-colors">
-                {loadingModule === 'ai-history' ? (
-                  <Loader2 className="w-6 h-6 text-purple-600 dark:text-purple-400 animate-spin" />
-                ) : (
-                  <Bot className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-                )}
-              </div>
-              <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-purple-600 dark:group-hover:text-purple-400 group-hover:translate-x-1 transition-all" />
-            </div>
-            <h3 className="font-extrabold text-base text-gray-900 dark:text-white mb-1.5">AI Actions History & Audit Log</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-              Track all confirmed actions executed by Floor Book AI: Challans, Invoices, Estimates, Stock Inwards, Parties & Payments with operator Gmail and timestamps.
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center text-[11px] font-bold text-purple-600 dark:text-purple-400">
-            <span>View AI Audit Feed →</span>
-          </div>
-        </div>
-
-        {/* Module 8: User Management & Accounts */}
+        {/* Module 7: User Management & Accounts */}
         <div 
           onClick={() => handleNavigation('users', '/admin/users')} 
           className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md hover:border-cyan-500/50 dark:hover:border-cyan-500/50 transition-all cursor-pointer group flex flex-col justify-between"

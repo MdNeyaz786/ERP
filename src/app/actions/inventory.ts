@@ -2,11 +2,14 @@
 
 import { getFinanceClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { isItemEnabledByFeatureFlags } from '@/config/erpFeatures';
 
 export interface InventoryItem {
   id: string;
   group_name: string;
   group_category?: string | null;
+  product_type?: string | null;
+  pcs_per_box?: number;
   shade_code: string;
   item_category: string;
   accessory_name?: string | null;
@@ -50,7 +53,7 @@ export async function searchGlobalInventory(query: string): Promise<GlobalSearch
   try {
     const { data, error } = await db
       .from('godown_stock')
-      .select('id, group_name, group_category, shade_code, item_category, accessory_name, total_pcs, is_active')
+      .select('*')
       .or(`shade_code.ilike.%${cleanQ}%,group_name.ilike.%${cleanQ}%,accessory_name.ilike.%${cleanQ}%`)
       .limit(12);
 
@@ -59,16 +62,18 @@ export async function searchGlobalInventory(query: string): Promise<GlobalSearch
       throw new Error(error.message || 'Database search query failed');
     }
 
-    return (data || []).map((item: any) => ({
-      id: item.id,
-      group_name: item.group_name,
-      group_category: item.group_category || 'Uncategorized',
-      shade_code: item.shade_code,
-      item_category: item.item_category,
-      accessory_name: item.accessory_name,
-      total_pcs: Number(item.total_pcs) || 0,
-      is_active: item.is_active !== false,
-    }));
+    return (data || [])
+      .filter((item: any) => isItemEnabledByFeatureFlags(item))
+      .map((item: any) => ({
+        id: item.id,
+        group_name: item.group_name,
+        group_category: item.group_category || 'Uncategorized',
+        shade_code: item.shade_code === 'COMMON' ? 'Group Accessory' : item.shade_code,
+        item_category: item.item_category,
+        accessory_name: item.accessory_name,
+        total_pcs: Number(item.total_pcs) || 0,
+        is_active: item.is_active !== false,
+      }));
   } catch (err: any) {
     console.error('searchGlobalInventory exception:', err);
     throw err;
@@ -97,21 +102,25 @@ export async function getInventoryItems(includeArchived: boolean = false): Promi
       return [];
     }
 
-    return (data || []).map((item: any) => ({
-      id: item.id,
-      group_name: item.group_name,
-      group_category: item.group_category || 'Uncategorized',
-      shade_code: item.shade_code,
-      item_category: item.item_category,
-      accessory_name: item.accessory_name,
-      total_pcs: Number(item.total_pcs) || 0,
-      default_price: Number(item.default_price) || 0,
-      default_gst: Number(item.default_gst) ?? 18,
-      hsn_code: item.hsn_code,
-      is_active: item.is_active !== false,
-      created_at: item.created_at,
-      updated_at: item.updated_at,
-    }));
+    return (data || [])
+      .filter((item: any) => isItemEnabledByFeatureFlags(item))
+      .map((item: any) => ({
+        id: item.id,
+        group_name: item.group_name,
+        group_category: item.group_category || 'Uncategorized',
+        product_type: item.product_type || (item.item_category === 'Flooring' ? 'FLOORING' : 'PANEL'),
+        pcs_per_box: Math.max(1, Number(item.pcs_per_box) || 1),
+        shade_code: item.shade_code,
+        item_category: item.item_category,
+        accessory_name: item.accessory_name,
+        total_pcs: Number(item.total_pcs) || 0,
+        default_price: Number(item.default_price) || 0,
+        default_gst: Number(item.default_gst) ?? 18,
+        hsn_code: item.hsn_code,
+        is_active: item.is_active !== false,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+      }));
   } catch (err) {
     console.error('getInventoryItems exception:', err);
     return [];

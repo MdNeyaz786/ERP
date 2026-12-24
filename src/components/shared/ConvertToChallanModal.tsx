@@ -33,6 +33,8 @@ import {
 } from '@/app/actions/estimates';
 import { searchShades } from '@/app/actions/outward';
 import { getActiveCompanies } from '@/app/actions/settings';
+import { getUserRole } from '@/app/actions/auth';
+import CompanyRequiredModal from '@/components/shared/CompanyRequiredModal';
 import {
   loadCompanyVisibility,
   type CompanyVisibilityConfig,
@@ -105,6 +107,9 @@ export default function ConvertToChallanModal({
     id: string;
     number: number;
   } | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [companiesLoaded, setCompaniesLoaded] = useState(false);
+  const [isCompanyMissingModalOpen, setIsCompanyMissingModalOpen] = useState(false);
 
   // Initialize data on modal open
   useEffect(() => {
@@ -124,11 +129,20 @@ export default function ConvertToChallanModal({
       ...storedVis,
       showLogo: true,
     });
+    getUserRole().then(setUserRole).catch(() => setUserRole(null));
     getActiveCompanies().then((comps) => {
       setCompanies(comps);
-      const active = comps.find((c) => c.is_active !== false) || comps[0];
-      if (active) setSelectedCompany(active);
-    }).catch(console.error);
+      setCompaniesLoaded(true);
+      const active = comps.find((c) => c.is_active !== false);
+      if (active) {
+        setSelectedCompany(active);
+      } else {
+        setIsCompanyMissingModalOpen(true);
+      }
+    }).catch((err) => {
+      console.error(err);
+      setCompaniesLoaded(true);
+    });
 
     // Pre-fill party / ship-to info
     const partyName = estimate.business_parties?.party_name || estimate.party_name || '';
@@ -291,6 +305,11 @@ export default function ConvertToChallanModal({
 
   // ── Handle Final Conversion ─────────────────────────────────
   const handleConfirmConvert = () => {
+    const activeComps = companies.filter((c) => c.is_active !== false);
+    if (companiesLoaded && activeComps.length === 0) {
+      setIsCompanyMissingModalOpen(true);
+      return;
+    }
     if (!validationSummary.canSubmit) {
       if (validationSummary.customItemsCount > 0) {
         setGlobalError(`Please remove unlinked custom items before dispatching.`);
@@ -331,7 +350,7 @@ export default function ConvertToChallanModal({
           transporter_name: transporterName.trim() || undefined,
           distance_km: distanceKm ? Number(distanceKm) : null,
           eway_bill_no: ewayBillNo.trim() || undefined,
-          company_id: selectedCompany?.id || 1,
+          company_id: selectedCompany?.id || companies.find((c) => c.is_active !== false)?.id,
           company_visibility: challanVisibility,
           items: payloadItems,
         });
@@ -968,6 +987,13 @@ export default function ConvertToChallanModal({
           </div>
         )}
       </motion.div>
+
+      <CompanyRequiredModal
+        isOpen={isCompanyMissingModalOpen}
+        onClose={() => setIsCompanyMissingModalOpen(false)}
+        userRole={userRole}
+        contextLabel="a Delivery Challan"
+      />
     </div>
   );
 }

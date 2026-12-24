@@ -386,9 +386,14 @@ export default function AdminMasterInventoryPage() {
                           className="inline-flex items-center gap-1 font-mono font-black text-xs text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-200 px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800 transition-colors group cursor-pointer"
                           title={`Click to view Item Movement Ledger for ${item.shade_code}`}
                         >
-                          <span>{item.shade_code}</span>
+                          <span>{item.shade_code === 'COMMON' ? 'Group Accessory' : item.shade_code}</span>
                           <ExternalLink className="w-2.5 h-2.5 opacity-60 group-hover:opacity-100" />
                         </Link>
+                        {item.pcs_per_box && item.pcs_per_box > 1 && (
+                          <span className="ml-1.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded">
+                            1 Box = {item.pcs_per_box} pcs
+                          </span>
+                        )}
                       </td>
 
                       {/* Category & Accessory */}
