@@ -364,7 +364,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Invalid GSTIN format. Must be a valid 15-character Indian GSTIN (e.g. 06CLEPK4084K1ZV).'
+          error: 'Invalid GSTIN format. Must be a valid 15-character Indian GSTIN (e.g. ).'
         },
         { status: 400 }
       );

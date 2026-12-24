@@ -635,11 +635,11 @@ export async function GET(
     }
 
     const companyData = companySettings || {
-      company_name: 'GOALS ENTERPRISES',
-      address: 'SHOP NO 07 SIKANDERPUR GURUGRAM HARYANA PIN CODE -122002',
-      phone: '8851307560',
-      email: 'goalsenterprisess@gmail.com',
-      gstin: '06CLEPK4084K1ZV',
+      company_name: 'YOUR COMPANY',
+      address: '',
+      phone: '',
+      email: '',
+      gstin: '',
       state: '06-Haryana',
       logo_url: '/logo.png',
       bank_name: '',

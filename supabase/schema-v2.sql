@@ -1,5 +1,5 @@
 -- ==========================================
--- GOALS ERP: SCHEMA V2 (FLAT ARCHITECTURE)
+-- FLOOR BOOK ERP: SCHEMA V2 (FLAT ARCHITECTURE)
 -- ==========================================
 
 -- 1. THE PARTIES TABLE (Replaces 'Dealers')
